@@ -1,0 +1,8 @@
+{
+  "wx":   ["视频号", "portrait", "zh"],
+  "dy":   ["抖音", "portrait", "zh"],
+  "red":  ["小红书", "portrait", "zh+en"],
+  "bili": ["哔哩哔哩", "landscape", "zh+en"],
+  "yt":   ["YouTube", "landscape", "zh+en"],
+  "x":    ["X", "landscape", "zh+en"]
+}

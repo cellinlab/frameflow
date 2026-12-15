@@ -1,0 +1,13 @@
+{
+ "anchor":0.5,
+ "words":[["一条",0,0.5],["横拍",0.5,1.5],["嗯",1.5,2.0],["三竖",2,2.7],["三横",2.7,3.5],["对一下",3.5,4.5],["字幕",4.5,6]],
+ "keep":[[0,1],[3,6]],
+ "captions":[[0,1,"一条横拍","One landscape take"],[3,4,"三竖三横","Three vertical, three wide"],[5,6,"对一下字幕","Check the subtitles"]],
+ "posts":{
+ "wx":["一条横拍，六版成片","看看同一秒，横竖屏分别留下了什么。"],
+ "dy":["竖屏切到头了？","先试拍几秒，前倾再坐直。"],
+ "red":["拍口播的构图笔记","对比肩线、头顶和两行字幕的位置。"],
+ "bili":["六屏审片怎么做","把时间轴对齐，再检查裁切和中英断句。"],
+ "yt":["One take, six edits","Compare vertical and landscape framing on one timeline."],
+ "x":["One cut, six frames","One audio track. Six previews. Check the captions together."]
+ }}

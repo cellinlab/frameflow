@@ -1,0 +1,58 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>FrameFlow · 六屏审片</title>
+<style>
+*{box-sizing:border-box}body{background:#111315;color:#eee;font:15px system-ui;margin:0 auto;width:94%;max-width:1550px;padding-bottom:90px}header,footer,summary,main{display:flex;align-items:center;gap:14px}header{justify-content:space-between;padding:20px 0}b{font-size:24px;letter-spacing:-1px}button{color:#111;background:#d9fb73;border:0;border-radius:20px;font:inherit;font-weight:600;padding:9px 18px;cursor:pointer}main{align-items:start;gap:10px}article,aside{flex:1;min-width:0}aside{flex:1.06}video,img{display:block;width:100%;border-radius:8px;background:black}img,body.posters video{display:none}body.posters img{display:block}summary{justify-content:space-between;margin:5px 0;cursor:pointer}small{color:#b8bdc2}aside summary{font-size:13px}p{overflow-wrap:anywhere;white-space:pre-wrap}footer{position:fixed;bottom:0;left:0;background:#1d2125;width:100%;padding:16px 3%}input{flex:1;min-width:40px;accent-color:#d9fb73}output{font-variant-numeric:tabular-nums}
+@media(max-width:740px){main{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}aside{grid-column:1/-1}summary{font-size:13px;display:block}small{display:block}button{font-size:13px;padding:8px 11px}footer{gap:8px}output{font-size:12px}}
+</style>
+<header><b>FrameFlow</b><button id="mode">看独立封面</button></header>
+<main><aside></aside></main>
+<footer><button id="play">播放</button><input type="range" aria-label="剪后时间" min="0" max="1" value="0" step="0.01"><output>0.00</output><button id="reset">回到开头</button></footer>
+<script>
+const items=/*ITEMS*/, $=s=>document.querySelector(s)
+for(const item of items){
+ const card=document.createElement('article')
+ card.innerHTML='<details><summary></summary><p></p></details><video playsinline preload="auto"></video><img>'
+ const label=card.querySelector('summary')
+ label.textContent=item.name+' ▾ '
+ const lang=document.createElement('small')
+ lang.textContent=item.lang==='zh'?'中文':'中英'
+ label.append(lang)
+ card.querySelector('p').textContent=item.title+'\n'+item.copy
+ const v=card.querySelector('video')
+ v.muted=true
+ v.src=item.id+'.mp4'
+ v.onerror=()=>label.textContent=item.name+' · 无法解码'
+ card.querySelector('img').src=item.id+'.jpg'
+ card.querySelector('img').alt=item.title
+ if(item.layout==='portrait')$('main').insertBefore(card,$('aside'))
+ else $('aside').append(card)
+}
+const videos=[...document.querySelectorAll('video')],master=videos[0],bar=$('input')
+master.muted=false
+function update(){
+ if(Number.isFinite(master.duration))bar.max=master.duration
+ bar.value=master.currentTime
+ $('output').textContent=master.currentTime.toFixed(2)+' / '+Number(bar.max).toFixed(2)
+}
+function stop(){videos.forEach(v=>v.pause());$('#play').textContent='播放'}
+function seek(t){videos.forEach(v=>v.currentTime=t);update()}
+master.onloadedmetadata=update
+master.ontimeupdate=()=>{update();if(!master.paused)for(const v of videos.slice(1))if(Math.abs(v.currentTime-master.currentTime)>.12)v.currentTime=master.currentTime}
+master.onended=stop
+bar.oninput=()=>seek(Number(bar.value))
+$('#reset').onclick=()=>{stop();seek(0)}
+$('#play').onclick=async()=>{
+ if(!master.paused)return stop()
+ if(master.ended)seek(0)
+ try{await Promise.all(videos.map(v=>v.play()));$('#play').textContent='暂停'}
+ catch{stop();$('output').textContent='请检查浏览器解码支持'}
+}
+$('#mode').onclick=()=>{
+ stop()
+ const on=document.body.classList.toggle('posters')
+ $('#mode').textContent=on?'回到正文':'看独立封面'
+ $('footer').hidden=on
+ $('footer').style.display=on?'none':'flex'
+ document.querySelectorAll('details').forEach(d=>d.open=on)
+}
+</script></html>

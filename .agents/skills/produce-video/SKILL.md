@@ -1,0 +1,16 @@
+---
+name: produce-video
+description: 用 FrameFlow 从一条口播制作六平台成片、独立封面、配文和同步审片页。
+---
+
+# produce-video
+
+在仓库根目录工作。读 [操作手册](../../../docs/workflow.md) 和存在的 private/creator.md。确认当期源文件、受众、语言和授权，不需要个人材料也可以先跑 demo。保护原片与上一版输出。只有用户指明外部服务和范围时才传出素材。
+
+1. [逐词准备](../transcribe-speech/SKILL.md) 交出同源词表和带哈希的计划。已有同源词表就复用。
+2. [口播精剪](../edit-speech/SKILL.md) 填写 keep、captions。先在短样上核对原声，疑难点留给人判断。
+3. [文案](../package-content/SKILL.md) 和 [封面](../generate-covers/SKILL.md) 读取同一份核实过的口播，写入 posts 与 cover_times。
+4. [渲染](../render-platforms/SKILL.md) 先用 360 短边出审片版。按请求决定是否再出高清。
+5. [验收](../review-video/SKILL.md) 返回实际路径、删改清单、待核点和测试范围。不要代发。只在用户明确长期适用时更新私人偏好。
+
+Agent 在会话中完成判断和填表。CLI 不会替你生成文案或调用模型。

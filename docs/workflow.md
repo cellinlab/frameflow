@@ -1,0 +1,57 @@
+# 从一个剪口开始
+
+## 第一次使用
+
+在项目根目录运行 `python3 frameflow.py demo demo`。打开 demo/index.html，拖到 1.5 秒。原素材 1.5 到 2 秒之间的“嗯”在计划里被排除。下一句从剪后 1.5 秒开始。测试画面是活动色块，音轨是提示音，字幕是虚构的例句。需要 Python 3.10+、FFmpeg 与 FFprobe，FFmpeg 需含 libass 和 libx264。安装支持中文的字体，缺字时指定 `FRAMEFLOW_FONT` 为字体家族名。
+
+在支持仓库 Skill 的编程助手中打开此目录。也可以直接让助手阅读 [制作入口](../.agents/skills/produce-video/SKILL.md)。先给它一小段素材。
+
+> 读我的偏好和逐词记录。先试剪十秒，告诉我删了哪些词、保留了哪些停顿，列出拿不准的人名。只在本地生成审片包，封面分开，不发布。
+
+## 给自己的原片建计划
+
+在 private/ 放一份有声音的视频和它对应的逐词 JSON。使用原文件的完整时间轴，不能拿上一版视频的词表套用。任选其一。
+
+- 豆包导出。读取 result.utterances[].words[] 中的 text、start_time 和 end_time，时间为毫秒。也接受顶层 utterances。请在识别端打开词时间并保留口语。仅支持导入，程序不会向云端发起任务。
+- Whisper 的 segments[].words[]，字段为 word、start、end，单位秒。已安装 openai-whisper 的用户可在本机运行下面的可选命令。模型首次可能下载权重。热词按本期实际用词删减。
+- 直接准备 JSON 数组，例如 `[["今天",0.3,0.7],["开工",0.8,1.3]]`。词号从 0 开始。零时长、重叠或只有整句时间时先修正识别记录，别猜每个字的时间。
+
+```sh
+mkdir -p private
+cp context/platforms.json private/platforms.json
+cp context/creator.example.md private/creator.md
+# 可选，已有同源逐词 JSON 时跳过这一行
+whisper private/take.mp4 --word_timestamps True --output_format json --output_dir private --initial_prompt "$(paste -sd, context/hotwords.txt)"
+python3 frameflow.py init private/take.mp4 private/take.json private/plan.json
+```
+
+参考 [完整样例](../examples/demo.json) 填好计划，保留原始 JSON。init 会绑定视频 SHA-256。它无法证明交给它的识别结果来自该视频，先抽查开头、中间和结尾。
+
+| 字段 | 含义 |
+|---|---|
+| words | 原词和起止秒。保留识别错误作对照 |
+| keep | 保留段的首尾词号，包含两端。段内保留词间停顿，段外裁掉。停顿处留意呼吸和尾音 |
+| captions | 每行是首词号、末词号、中文、英文。按顺序覆盖所有保留词各一次，跨删词处拆行 |
+| anchor | 水平剩余宽度中从左边裁掉的比例，0.5 居中。竖向居中。没有自动跟脸 |
+| posts | 六个键各放标题和配文，标题同时用于独立 JPG |
+| cover_times | 可选，如 {"x": 5.4}，单位为剪后秒。默认取中点和 5.1 秒的较小值 |
+
+```sh
+python3 frameflow.py check private/take.mp4 private/plan.json --platforms private/platforms.json
+python3 frameflow.py render private/take.mp4 private/plan.json private/v1 --short 360 --platforms private/platforms.json
+python3 frameflow.py render private/take.mp4 private/plan.json private/v2 --short 1080 --platforms private/platforms.json
+```
+
+先打开 v1/index.html 检查。确认后再执行最后一行。新目录可避免覆盖上次成片。字幕烧录在 MP4 里，同时保留 ASS。封面单独输出，替换同名 JPG、刷新即可试图。配文改计划再渲染，HTML 内嵌的是当次快照。不要公开分享整个审片文件夹，时间表和文案也可能有隐私。
+
+## Skill 和 Context 怎么配合
+
+Skill 记录动作和验收。Context 记录具体创作者的决定。机器实际读取的是平台 JSON、计划与视频，偏好 Markdown 由 Agent 阅读再应用。
+
+比如你说“以后 X 加英文”。让 Agent 把适用栏目和日期写入 private/creator.md，并将 private/platforms.json 的 x 第三个值设为 zh+en。下一期用同一份配置，抽查 X 最长一句有没有英文、中文是否被顶上去。若只说“这期去掉英文”，另存本期配置，保留长期默认。不要将项目共享示例改成个人资料。
+
+建议始终保留三层材料。原片和识别响应只读。本期计划记录剪口、专名和文案。长期偏好只放复用的选择。改动剪口后重算封面秒数，改动单个专名时保留原词和证据。首轮先把可疑点给人听，不靠错误的字幕掩盖原声。
+
+## 验收与限制
+
+浏览器联播用第一路声音和时间，其他路静音，播放中偏移超过约 120 毫秒会尝试追齐。六路解码吃资源，先审低清版。逐帧验收请检查导出文件。裁切预设是创作选择，无法代替手机实测。长片需给临时母版和六份输出留空间。建议先用恒定帧率、方形像素、SDR 素材。没有 HDR 色调映射、语音合成、外部发帖或自动美颜。
