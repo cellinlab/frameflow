@@ -1,35 +1,31 @@
 <!-- bip:project:start -->
 # FrameFlow
 
-[简体中文](README.zh-CN.md) · [Agent entry](.agents/skills/produce-video/SKILL.md) · [Example plan](examples/demo.json)
+[English](README.en.md) · [操作手册](docs/workflow.md) · [制作 Skill](.agents/skills/produce-video/SKILL.md)
 
-Cut one talking-head recording and compare six full-length exports on one timeline. Inspect a bilingual line, a portrait crop and the corresponding landscape shot at the same moment. Keep posters and copy separate until review.
+一条口播只剪一次。先在同一根进度条看三竖三横，再决定改哪一处字幕、哪一张封面。所有导出都在本地。
 
-## Try it offline
+[下载六屏审片示例](https://github.com/cellinlab/frameflow/releases/download/v0.1.0/frameflow-demo.zip) · 下载后解压，打开 demo/index.html，无需安装即可审片。
 
-Use Python 3.10+, FFmpeg with libass and libx264, FFprobe and a CJK font. On macOS try `brew install ffmpeg-full`. Run from the repository root.
+## 在电脑上试一次
+
+需要 Python 3.10+、带 libass 和 libx264 的 FFmpeg、FFprobe 和中文字体。macOS 可用 `brew install ffmpeg-full`。在本仓库根目录运行以下命令。
 
 ```sh
 python3 frameflow.py doctor
 python3 frameflow.py demo demo
 ```
 
-Open `demo/index.html`. The synthetic clip uses color bars, a tone and a sample word list. Scrub to 1.5 seconds, expand a platform name for copy or switch to posters. No account or API key is needed. Use a fresh output directory for each run.
+打开 `demo/index.html`。试着拖到 1.5 秒，检查剪掉一个语气词后下一句的位置。点平台名看文案，切换封面检查标题。示例是色块、提示音与模拟词表，无需账号或 API。重复运行请换一个新输出目录。
 
-## Your recording
+## 换成自己的视频
 
-Give a coding agent the [producer skill](.agents/skills/produce-video/SKILL.md) and your [creator preferences](context/creator.example.md), or edit the plan by hand. Keep private files under `private/`. The agent proposes cuts, captions, translations and copy. The CLI imports word timings, checks the plan and renders it locally. It does not call a hosted model or publish.
+让编程助手在仓库内读取制作 Skill。试着说“先试剪十秒，列出拟删口癖和拿不准的人名，给我六屏审片页”。按 [逐词输入和渲染步骤](docs/workflow.md) 放入原片与同源词表。也可手工填写 [计划](examples/demo.json)。
 
-```sh
-python3 frameflow.py init private/take.mp4 private/words.json private/plan.json
-# Fill keep, captions and posts using examples/demo.json before continuing.
-python3 frameflow.py check private/take.mp4 private/plan.json
-python3 frameflow.py render private/take.mp4 private/plan.json private/v1 --short 360
-```
-
-Use a normalized array of [word, start seconds, end seconds] rows, Whisper word JSON or Doubao utterances with millisecond word timings. Keep ranges and caption ranges use inclusive zero-based word indices. Set anchor to 0.5 for a centered crop. Set cover_times by platform in edited seconds. Omit --short for 1080. See the [Chinese workflow guide](docs/workflow.md) and [Vibe Coding vocabulary](context/hotwords.txt).
-
-[Platform presets](context/platforms.json) produce portrait videos for WeChat Channels, Douyin and Xiaohongshu, plus landscape for Bilibili, YouTube and X. The last four use bilingual captions. Outputs include MP4s, ASS captions, JPG posters, post copy, a source time map and a local Chinese review UI. Check framing and font support on a short clip first. Preview sync is approximate and depends on device decoding capacity.
+- Agent 负责剪辑判断、双语断句、标题和配文。CLI 导入豆包或 Whisper 逐词 JSON，校验计划并用 FFmpeg 渲染。没有内置收费转写或发帖服务。
+- 视频号、抖音、小红书默认竖屏。B 站、YouTube 和 X 默认横屏。后四路含英文。[平台配置](context/platforms.json) 可以按栏目调整。
+- 输出包含六条 MP4、ASS 字幕、独立标题 JPG、文案 JSON、剪辑时间映射和本地审片页。正式版默认短边 1080。先试低清，检查裁头、缺字和声音再导出。
+- [创作者 Context](context/creator.example.md) 保存长期偏好。[热词样例](context/hotwords.txt) 提供 Vibe Coding 相关词。建议从用户确认的反馈中一次只更新一条规则，保留上一期计划。
 
 ## FrameFit · 拍摄前检查取景
 
@@ -41,16 +37,14 @@ Use a normalized array of [word, start seconds, end seconds] rows, Whisper word 
 
 [角色参考模板](context/identity.example.md) · [我用 17 张生活照，做了一套可复用的真人 IP 母版](https://zaowujuzhen.com/articles/wo-yong-17-zhang-sheng-huo-zhao-zuo-le-yi-tao-ke-fu-yong-de-zhen-ren-ip) · [从真人母版到内容封面](https://zaowujuzhen.com/articles/cong-zhen-ren-mu-ban-dao-nei-rong-feng-mian-rang-biao-qing-dong-zuo-he)
 
-[Download the offline demo](https://github.com/cellinlab/frameflow/releases/download/v0.1.0/frameflow-demo.zip) · 下载后解压，打开 demo/index.html，无需安装即可审片。
-
-## Checks
+## 验证安装与项目配置
 
 ```sh
 python3 -m unittest discover -s tests
 python3 scripts/check_template.py --project
 ```
 
-Local CLI · [BIP template](https://github.com/cellinlab/vibecoding-bip-template) · [Design and limits](specs/VISION.md)
+本地命令行工具 · [BIP 模板](https://github.com/cellinlab/vibecoding-bip-template) · [设计与限制](specs/VISION.md)
 
 ## 造物矩阵
 
@@ -89,6 +83,6 @@ Local CLI · [BIP template](https://github.com/cellinlab/vibecoding-bip-template
 </table>
 <!-- bip:creator:end -->
 
-## License
+## 许可证
 
 [MIT](LICENSE)。使用模板请保留原许可证中的版权和许可声明。作者介绍、联系与赞助区是可配置内容，不是额外的授权条件。

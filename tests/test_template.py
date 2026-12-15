@@ -16,7 +16,7 @@ class TemplateChecks(unittest.TestCase):
         self.tmp = tempfile.TemporaryDirectory()
         self.addCleanup(self.tmp.cleanup)
         self.root = Path(self.tmp.name)
-        for path in ['README.md', 'AGENTS.md', 'LICENSE', 'template.config.json', 'specs', 'public', '.agents', 'context', 'docs', 'examples', 'README.zh-CN.md']:
+        for path in ['README.md', 'AGENTS.md', 'LICENSE', 'template.config.json', 'specs', 'public', '.agents', 'context', 'docs', 'examples', 'README.zh-CN.md', 'README.en.md']:
             src, dst = ROOT / path, self.root / path
             shutil.copytree(src, dst) if src.is_dir() else shutil.copy2(src, dst)
 
@@ -31,6 +31,16 @@ class TemplateChecks(unittest.TestCase):
         for name in ['README.md', 'specs/VISION.md']:
             p = self.root / name
             p.write_text(p.read_text().replace('{{PROJECT_NAME}}', 'FrameFlow').replace('{{PROJECT_SUMMARY}}', 'Local notes'))
+
+    def test_chinese_home_and_english_link(self):
+        zh = (self.root / 'README.md').read_text()
+        en = (self.root / 'README.en.md').read_text()
+        self.assertIn('[English](README.en.md)', zh)
+        self.assertIn('[简体中文](README.md)', en)
+        self.assertIn('## 在电脑上试一次', zh.split('<!-- bip:project:end -->')[0])
+        def creator(text):
+            return text.split('<!-- bip:creator:start -->')[1].split('<!-- bip:creator:end -->')[0]
+        self.assertEqual(creator(zh), creator(en))
 
     def test_initialized_project_passes(self):
         self.assertEqual(checker.check(self.root), [])
