@@ -94,10 +94,11 @@ def scan(path, enter, leave):
                 center=spans, cards=[])
 
 
-def layout(width, height):
-    scale = min(1016 / width, 1060 / height)
+def layout(width, height, reserved=0):
+    limit = min(1060, 1920 - reserved - 644 - 90)
+    scale = min(1016 / width, limit / height)
     w, h = (max(2, 2 * round(n * scale / 2)) for n in (width, height))
-    top = 2 * round((1920 - 608 - 36 - h - 90) / 4)
+    top = min(656, reserved + 2 * round((1920 - reserved - 644 - h - 90) / 4))
     return dict(top=top, x=(1080 - w) // 2, y=top + 644, w=w, h=h)
 
 
@@ -130,8 +131,17 @@ def background(base):
     return path
 
 
-def apply(plan, portrait, wide, output, base):
-    # Both inputs already carry their own captions and header. Replace the entire canvas.
+def header_space(meta):
+    if (meta["width"] != 1080 or not 0 < meta["height"] <= 640 or meta["height"] % 2
+            or meta["avg_frame_rate"] != "30/1" or float(meta.get("duration", 0)) <= 0
+            or not meta["pix_fmt"].startswith(("yuva", "gbrap", "rgba", "argb", "bgra", "abgr"))):
+        raise ValueError("顶部动画需要 1080 宽、偶数高且不超过 640、30 fps、带透明通道的视频")
+    return meta["height"] + 16
+
+
+def apply(plan, portrait, wide, output, base, header=None):
+    # Reserve the same space through every transition. Composite only once.
+    reserved = header_space(video(header)) if header is not None else 0
     duration = plan["duration"]
     source, inset = video(portrait), video(wide)
     if (source["width"], source["height"]) != (1080, 1920) or inset["width"] * 9 != inset["height"] * 16:
@@ -155,7 +165,7 @@ def apply(plan, portrait, wide, output, base):
             raise ValueError("配图必须在计划目录内")
         info = video(image)
         cmd.extend(["-i", str(image)])
-        cards.append((gate(a, b, duration), layout(info["width"], info["height"])))
+        cards.append((gate(a, b, duration), layout(info["width"], info["height"], reserved)))
     spans = windows(plan)
     if not spans:
         raise ValueError("没有需要重排的区间")
@@ -184,7 +194,13 @@ def apply(plan, portrait, wide, output, base):
             effects.append(f"fade=out:st={b-fade}:d={fade}:alpha=1")
         graph.extend([f"[s{i}]" + ",".join(effects) + f"[f{i}]",
                       f"[v{i}][f{i}]overlay=enable='{gate(a,b,duration)}'[v{i+1}]"])
-    subprocess.run(cmd + ["-filter_complex", ";".join(graph), "-map", f"[v{len(spans)}]",
+    result = f"[v{len(spans)}]"
+    if header is not None:
+        cmd.extend(["-stream_loop", "-1", "-i", str(header.resolve())])
+        graph.extend([f"[{len(cards)+3}:v]setpts=PTS-STARTPTS[header]",
+                      f"{result}[header]overlay=0:0:shortest=1[final]"])
+        result = "[final]"
+    subprocess.run(cmd + ["-filter_complex", ";".join(graph), "-map", result,
                           "-map", "0:a:0", "-map_metadata", "-1", "-map_chapters", "-1",
                           "-c:v", "libx264", "-preset", "veryfast", "-crf", "17",
                           "-c:a", "copy", "-movflags", "faststart", str(output.resolve())], check=True)
@@ -200,11 +216,12 @@ def main():
     render = subs.add_parser("apply")
     for name in ("plan", "portrait", "wide", "output"):
         render.add_argument(name, type=Path)
+    render.add_argument("--header", type=Path, help="可循环的透明顶部动画，两路输入均不含角标")
     args = parser.parse_args()
     if args.job == "scan":
         print(json.dumps(scan(args.clean, args.enter, args.leave), indent=2))
     else:
-        apply(json.loads(args.plan.read_text()), args.portrait, args.wide, args.output, args.plan.parent)
+        apply(json.loads(args.plan.read_text()), args.portrait, args.wide, args.output, args.plan.parent, args.header)
 
 
 if __name__ == "__main__":

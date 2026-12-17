@@ -5,7 +5,7 @@ import subprocess
 import tempfile
 from pathlib import Path
 
-from scripts.portrait_layout import apply, detect, gate, layout, windows
+from scripts.portrait_layout import apply, detect, gate, header_space, layout, windows
 
 
 class PortraitTests(unittest.TestCase):
@@ -40,6 +40,43 @@ class PortraitTests(unittest.TestCase):
             def audio(path):
                 return run("-i", path, "-map", "0:a", "-c", "copy", "-f", "hash", "-")
             self.assertEqual(audio(portrait), audio(out))
+
+            # A transparent area must reveal the underlying layout throughout.
+            header = root / "header.mov"
+            run("-f", "lavfi", "-i", "color=white:s=1080x120:r=30:d=0.2,format=rgba,"
+                "drawbox=x=160:y=0:w=120:h=120:color=red:t=fill:enable='gte(n,3)',"
+                "drawbox=x=400:y=0:w=680:h=120:color=black@0:t=fill:replace=1",
+                "-c:v", "qtrle", header)
+            out = root / "fixed.mp4"
+            run("-f", "lavfi", "-i", "color=yellow:s=80x160", "-frames:v", "1", root / "card.png")
+            plan["cards"] = [dict(a=.4, b=.7, image="card.png")]
+            apply(plan, portrait, wide, out, root, header)
+            for t in ("0", "0.2", "0.5", "0.8", "0.93"):
+                sample = run("-ss", t, "-i", out, "-vf", "crop=8:8:50:64,scale=1:1",
+                             "-frames:v", "1", "-pix_fmt", "rgb24", "-f", "rawvideo", "-")
+                self.assertEqual(len(sample), 3)
+                self.assertGreater(min(sample), 220)
+            # Six-frame loop. The 0.1 s transition must not restart its clock.
+            for t, red in [("0", False), ("0.1", True), ("0.2", False), ("0.5", True),
+                           ("0.7", True), ("0.8", False), ("0.9", True)]:
+                rgb = run("-ss", t, "-i", out, "-vf", "crop=8:8:210:64,scale=1:1",
+                          "-frames:v", "1", "-pix_fmt", "rgb24", "-f", "rawvideo", "-")
+                self.assertEqual(rgb[1] < 50, red, t)
+            self.assertGreater(pixel("0.5", 64)[1], 90)
+            self.assertLess(pixel("0.5", 64)[0], 50)
+            self.assertEqual(audio(portrait), audio(out))
+
+    def test_fixed_header_bounds(self):
+        meta = dict(width=1080, height=640, avg_frame_rate="30/1", duration=1, pix_fmt="argb")
+        reserved = header_space(meta)
+        for w, h in [(900, 1600), (1600, 900), (900, 900)]:
+            card = layout(w, h, reserved)
+            self.assertGreaterEqual(card["top"], reserved)
+            self.assertLessEqual(card["y"] + card["h"], 1830)
+        for change in [dict(width=540), dict(height=642), dict(pix_fmt="yuv420p"),
+                       dict(duration=0), dict(avg_frame_rate="24/1")]:
+            with self.assertRaises(ValueError):
+                header_space({**meta, **change})
 
     def test_short_lean(self):
         self.assertEqual(detect([.55, .73, .74, .75, .58]), [])
