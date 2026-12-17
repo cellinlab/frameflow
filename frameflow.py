@@ -256,7 +256,11 @@ Format: Layer,Start,End,Style,Name,MarginL,MarginR,MarginV,Effect,Text
     Path(path).write_text(head, encoding="utf-8")
 
 
-def render(src, plan, out, platforms, short):
+def render(src, plan, out, platforms, short, x_cover=None):
+    if x_cover is not None:
+        x_cover = x_cover.resolve(strict=True)
+        if "x" not in platforms or x_cover.suffix.lower() not in (".jpg", ".jpeg"):
+            raise ValueError("Expected a JPEG for the X output")
     src = src.resolve(strict=True)
     if digest(src) != plan["source_sha256"]:
         raise ValueError("Source hash differs from timing plan")
@@ -280,11 +284,48 @@ def render(src, plan, out, platforms, short):
                 )
                 subtitle(k + ".ass", w, h, captions, lang == "zh+en")
                 shutil.copy(k + ".ass", out)
+                t = plan.get("cover_times", {}).get(k, min(total * 0.5, 5.1))
+                if not 0 <= t < total:
+                    raise ValueError("Cover time outside edit")
+                subtitle("poster.ass", w, h, [[0, total, title, ""]], False, True)
+                poster = out / (k + ".jpg")
+                if k == "x" and x_cover is not None:
+                    info = json.loads(run("ffprobe", "-v", "error", "-select_streams", "V:0",
+                                          "-show_entries", "stream=codec_name,width,height",
+                                          "-of", "json", str(x_cover)))["streams"]
+                    if not info or (info[0]["codec_name"], info[0]["width"], info[0]["height"]) != ("mjpeg", w, h):
+                        raise ValueError(f"Expected a {w}x{h} JPEG for X")
+                    shutil.copyfile(x_cover, poster)
+                else:
+                    ff(
+                        "-ss",
+                        t,
+                        "-i",
+                        "master.mp4",
+                        "-frames:v",
+                        "1",
+                        "-vf",
+                        vf + ",ass=poster.ass",
+                        "-q:v",
+                        "2",
+                        poster,
+                    )
+                if not poster.is_file():
+                    raise ValueError("Choose an earlier poster time")
+                body = vf + ",ass=" + k + ".ass"
+                filters = ["-vf", body]
+                if k == "x":
+                    # Apply after subtitles. Keep the original frame clock and audio.
+                    filters = [
+                        "-i", poster, "-filter_complex",
+                        f"[0:v]{body}[base];[1:v]format=yuva420p[cover];"
+                        "[base][cover]overlay=enable='eq(n,0)'[v]",
+                        "-map", "[v]", "-map", "0:a:0", "-force_key_frames", "expr:eq(n,1)",
+                    ]
                 ff(
                     "-i",
                     "master.mp4",
-                    "-vf",
-                    vf + ",ass=" + k + ".ass",
+                    *filters,
                     "-map_metadata",
                     "-1",
                     "-c:v",
@@ -299,26 +340,6 @@ def render(src, plan, out, platforms, short):
                     "+faststart",
                     out / (k + ".mp4"),
                 )
-                t = plan.get("cover_times", {}).get(k, min(total * 0.5, 5.1))
-                if not 0 <= t < total:
-                    raise ValueError("Cover time outside edit")
-                subtitle("poster.ass", w, h, [[0, total, title, ""]], False, True)
-                poster = out / (k + ".jpg")
-                ff(
-                    "-ss",
-                    t,
-                    "-i",
-                    "master.mp4",
-                    "-frames:v",
-                    "1",
-                    "-vf",
-                    vf + ",ass=poster.ass",
-                    "-q:v",
-                    "2",
-                    poster,
-                )
-                if not poster.is_file():
-                    raise ValueError("Choose an earlier poster time")
                 items.append(
                     dict(
                         id=k,
@@ -354,6 +375,7 @@ def main():
             s.add_argument("plan", type=Path)
         if action != "check":
             s.add_argument("out", type=Path)
+            s.add_argument("--x-cover", type=Path, help="Approved JPEG at the exact X output size")
             s.add_argument(
                 "--short",
                 type=int,
@@ -388,14 +410,14 @@ def main():
             )
             plan = read(ROOT / "examples/demo.json")
             plan["source_sha256"] = digest(src)
-            render(src, plan, a.out, platforms, a.short)
+            render(src, plan, a.out, platforms, a.short, a.x_cover)
     elif a.action == "check":
         plan = read(a.plan)
         if digest(a.source) != plan["source_sha256"]:
             raise ValueError("Source hash mismatch")
         print("Edited seconds:", compile_plan(plan, probe(a.source), platforms)[2])
     else:
-        render(a.source, read(a.plan), a.out, platforms, a.short)
+        render(a.source, read(a.plan), a.out, platforms, a.short, a.x_cover)
 
 
 if __name__ == "__main__":

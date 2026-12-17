@@ -27,6 +27,8 @@ python3 frameflow.py demo demo
 - 输出包含六条 MP4、ASS 字幕、独立标题 JPG、文案 JSON、剪辑时间映射和本地审片页。正式版默认短边 1080。先试低清，检查裁头、缺字和声音再导出。
 - [创作者 Context](context/creator.example.md) 保存长期偏好。[热词样例](context/hotwords.txt) 提供 Vibe Coding 相关词。建议从用户确认的反馈中一次只更新一条规则，保留上一期计划。
 
+X 视频默认将标题图写入首帧，第二帧恢复口播。自选图用 [`--x-cover`](docs/workflow.md#x-视频首帧) 重新渲染。
+
 ## FrameFit · 拍摄前检查取景
 
 [打开 FrameFit](https://framefit.zaowujuzhen.com/) · [使用说明](https://zaowujuzhen.com/tools/framefit) · [FrameFit 源码](https://github.com/cellinlab/framefit)

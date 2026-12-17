@@ -31,6 +31,8 @@ Use a normalized array of [word, start seconds, end seconds] rows, Whisper word 
 
 [Platform presets](context/platforms.json) produce portrait videos for WeChat Channels, Douyin and Xiaohongshu, plus landscape for Bilibili, YouTube and X. The last four use bilingual captions. Outputs include MP4s, ASS captions, JPG posters, post copy, a source time map and a local Chinese review UI. Check framing and font support on a short clip first. Preview sync is approximate and depends on device decoding capacity.
 
+X exports use the poster for frame one and return to the original timeline on frame two. To change it, render again with `--x-cover` and a JPEG matching the output dimensions.
+
 ## FrameFit · 拍摄前检查取景
 
 [打开 FrameFit](https://framefit.zaowujuzhen.com/) · [使用说明](https://zaowujuzhen.com/tools/framefit) · [FrameFit 源码](https://github.com/cellinlab/framefit)
