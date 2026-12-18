@@ -48,6 +48,16 @@ python3 scripts/check_template.py --project
 
 本地命令行工具 · [BIP 模板](https://github.com/cellinlab/vibecoding-bip-template) · [设计与限制](specs/VISION.md)
 
+## 致谢
+
+感谢金尘马和得否开源这些项目，给我们的多平台口播工作流提供了参考。
+
+- 字幕断句时保留完整的词组，并逐个检查不同画幅里的字幕位置。参考了 [金尘马 AI 视频剪辑](https://github.com/jinchenma94/jinchenma-ai-video-editing)。
+- 把同一条内容的素材放在一起，按平台匹配视频和封面。参考了 [马上发](https://github.com/jinchenma94/jinchenma-social-publisher)。
+- 为不同平台试做引导关注的片尾时，参考了 [click-follow（点开就关注）](https://github.com/wangdefou-dev/click-follow)。
+
+拍摄前可以用 [FrameFit](https://github.com/cellinlab/framefit) 检查横竖屏取景。FrameFlow 从 [Vibe Coding / BIP 模板](https://github.com/cellinlab/vibecoding-bip-template) 初始化，用 [FFmpeg](https://ffmpeg.org/) 在本地渲染，也支持导入 [Whisper](https://github.com/openai/whisper) 导出的逐词时间戳。
+
 ## 造物矩阵
 
 [来造物矩阵分享你的实践](https://zaowujuzhen.com/about) · [GitHub 读者月度会员礼物](https://zaowujuzhen.com/prime?plan=monthly&discount=GITHUB)，每个账号限一次，实际权益以页面为准。

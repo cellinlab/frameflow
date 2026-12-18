@@ -54,6 +54,16 @@ python3 scripts/check_template.py --project
 
 Local CLI · [BIP template](https://github.com/cellinlab/vibecoding-bip-template) · [Design and limits](specs/VISION.md)
 
+## Acknowledgments
+
+Thanks to JinchenMa and Defou for sharing the projects that informed our multiplatform talking-head video workflow.
+
+- We took cues on keeping phrases together in captions and checking caption placement in each aspect ratio from [JinchenMa AI Video Editing](https://github.com/jinchenma94/jinchenma-ai-video-editing).
+- We took the idea of keeping a video's assets in one folder and matching exports and covers to each platform from [JinchenMa Social Publisher](https://github.com/jinchenma94/jinchenma-social-publisher).
+- Our experiments with platform-specific end cards that invite viewers to follow drew on [click-follow](https://github.com/wangdefou-dev/click-follow).
+
+Use [FrameFit](https://github.com/cellinlab/framefit) to check landscape and portrait framing before recording. FrameFlow started from the [Vibe Coding / BIP template](https://github.com/cellinlab/vibecoding-bip-template), renders locally with [FFmpeg](https://ffmpeg.org/), and can import word-level timestamps from [Whisper](https://github.com/openai/whisper).
+
 ## 造物矩阵
 
 [来造物矩阵分享你的实践](https://zaowujuzhen.com/about) · [GitHub 读者月度会员礼物](https://zaowujuzhen.com/prime?plan=monthly&discount=GITHUB)，每个账号限一次，实际权益以页面为准。
