@@ -351,7 +351,6 @@ def render(src, plan, out, platforms, short, x_cover=None):
             cut(src, spans, plan.get("rates"))
             check_streams("master.mp4", total)
             report = timeline(plan, spans, captions, total)
-            write(out / "timeline.json", report)
             items = []
             for k, (name, layout, lang) in platforms.items():
                 title, copy = plan["posts"][k]
@@ -430,10 +429,15 @@ def render(src, plan, out, platforms, short, x_cover=None):
                     )
                 )
             write(out / "posts.json", items)
+            from desk.review_notes import annotate
+
+            report["outputs"] = {k + ".mp4": digest(out / (k + ".mp4")) for k in platforms}
+            write(out / "timeline.json", report)
             html = (ROOT / "review.html").read_text(encoding="utf-8")
+            html = html.replace("/*CUTS*/", json.dumps([s[2] for s in spans]))
+            html = html.replace("/*ITEMS*/", json.dumps(items).replace("<", r"\u003c"))
             (out / "index.html").write_text(
-                html.replace("/*CUTS*/", json.dumps([s[2] for s in spans])).replace("/*ITEMS*/", json.dumps(items).replace("<", r"\u003c")),
-                encoding="utf-8",
+                annotate(html, files=report["outputs"]), encoding="utf-8"
             )
         finally:
             os.chdir(old)

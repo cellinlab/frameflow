@@ -70,6 +70,15 @@ class Studio(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)/"demo"
             s.demo(root)
+            from desk.workbench import load, versions
+            history = versions(root / "desk")
+            self.assertEqual(len(history), 2)
+            for folder in history:
+                snap = load(folder)
+                self.assertEqual(snap["clock"]["source"], f.digest(root/"test.mp4"))
+            self.assertAlmostEqual(snap["actions"][0]["start"], 1.5)
+            self.assertEqual(snap["clock"]["spans"][-1], [1.5, 4.7, 2.0, 6])
+            self.assertNotIn(str(root), (root / "desk/index.html").read_text())
             rows = f.read(root/"compare/rows.json")
             self.assertEqual(rows[1]["times"], [1.5, None])
             self.assertEqual(rows[2]["times"], [2, 1.5])

@@ -223,12 +223,32 @@ def demo(out):
     podcast(out/"edit", out/"podcast", [[0, "一条横拍"], [3, "三竖三横"]])
     audit(out/"original", out/"before.json")
     audit(out/"edit", out/"after.json", out/"before.json")
+    from desk.workbench import bench
+    for heading, folder in (("Original", "original"), ("Edit", "edit")):
+        f.write(out/(folder+"-review.json"), dict(
+            project="demo", title=heading, media=folder+"/yt.mp4",
+            timeline=folder+"/timeline.json", actions=[
+                dict(id="pointer", kind="click", start={"word": 3}, hit=2.3, end=3.3,
+                     target=[.62, .42], zoom=1.5, bend=.15, sound=True)
+            ]))
+        opts = [str(out/(folder+"-review.json")), "--out", str(out/"desk"), "--message", heading]
+        if folder == "edit":
+            opts.extend(["--base", next((out/"desk").glob("v*/review.json")).parent.name])
+        bench(argparse.ArgumentParser(), opts)
     shutil.copyfile(f.ROOT/"examples/start.html", out/"index.html")
 
 
 def main():
     cli = argparse.ArgumentParser(description=__doc__)
+    if sys.argv[1:2] in (["bench"], ["compose"]):
+        from desk.workbench import bench
+        from desk.shot_render import compose
+        cmd = sys.argv[1]
+        return {"bench": bench, "compose": compose}[cmd](
+            argparse.ArgumentParser(prog=f"{cli.prog} {cmd}"), sys.argv[2:])
     sub = cli.add_subparsers(dest="command", required=True)
+    sub.add_parser("bench", help="Review one local master and import versioned notes")
+    sub.add_parser("compose", help="Render a reviewed motion plan or a short excerpt")
     for name, fields in {
         "demo": "out", "compare": "old new out", "frames": "folder out",
         "podcast": "folder out", "audit": "folder out", "draft": "source folder out",
@@ -268,5 +288,5 @@ def main():
 if __name__ == "__main__":
     try:
         main()
-    except (ValueError, TypeError, ImportError, KeyError, OSError, subprocess.CalledProcessError) as exc:
+    except (ValueError, TypeError, ImportError, KeyError, IndexError, OSError, subprocess.SubprocessError) as exc:
         sys.exit(f"FrameFlow: {exc}")

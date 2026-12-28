@@ -1,9 +1,11 @@
 ---
 name: render-platforms
-description: 检查 FrameFlow 计划并渲染三横三竖、字幕、封面和 HTML。
+description: 渲染 FrameFlow 六路成片，按口播插入录屏、推近和动作声，导出局部试片与剪映草稿。
 ---
 
 # render-platforms
+
+[本机审片与试片](../../../docs/workbench.md)　按当前版用 compose 试渲。先检查动作落点、小窗遮挡、原声和手调参数。空镜或已有光标的素材不要强加点击提示。横竖版各自指定构图。剪映画面为合成轨，动作回参数工程修改。
 
 在根目录运行 python3 frameflow.py doctor。先读 [渲染参数](../../../docs/workflow.md)，用同一平台配置执行 check 和 render，输出到新目录。若横版正常、竖版脸太大，先查原片头宽。anchor 只改变位置。建议下次在 [FrameFit](https://framefit.zaowujuzhen.com/) 实测前倾距离。
 

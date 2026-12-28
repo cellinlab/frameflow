@@ -5,7 +5,13 @@
 
 一条口播只剪一次。先在同一根进度条看三竖三横，再决定改哪一处字幕、哪一张封面。所有导出都在本地。
 
-[下载六屏审片示例](https://github.com/cellinlab/frameflow/releases/download/v0.2.0/frameflow-demo.zip) · 下载后解压，打开 demo/index.html，无需安装即可审片。
+[下载六屏审片示例](https://github.com/cellinlab/frameflow/releases/download/v0.3.0/frameflow-demo.zip) · 下载后解压，打开 demo/index.html，无需安装即可审片。
+
+## v0.3.0
+
+FrameFlow v0.3.0 支持单个视频、独立音频审片与六屏批注，JSON 需手动导出导入。把 `framefit-notes.json` 交给 `studio.py bench`，可匹配同一原片并对照时间线，保护片段节奏，回退生成新版本。用 `studio.py compose` 按句子或时间插入录屏和图，叠加鼠标、推近、可选动作声与小窗。可试渲一段并导出预览或剪映草稿，草稿仍需在客户端检查。截图与合成需安装 Pillow。
+
+[审片与局部试渲](docs/workbench.md) · [交接与验证](specs/v0.3.md)
 
 ## v0.2.0
 
@@ -48,6 +54,7 @@ X 视频默认将标题图写入首帧，第二帧恢复口播。自选图用 [`
 ## 验证安装与项目配置
 
 ```sh
+python3 -m pip install "Pillow>=10"
 python3 -m unittest discover -s tests
 python3 scripts/check_template.py --project
 ```
@@ -55,6 +62,8 @@ python3 scripts/check_template.py --project
 本地命令行工具 · [BIP 模板](https://github.com/cellinlab/vibecoding-bip-template) · [设计与限制](specs/VISION.md)
 
 ## 鸣谢
+
+FrameFit 与 FrameFlow 的共同工作流特别鸣谢 Paidax01 的 [FrameGo](https://github.com/Paidax01/framego-skill)（批注与修订思路），以及守拙 Shouzhuo03 的 [Shouzhuo Cursor](https://github.com/Shouzhuo03/Shouzhuo-Cursor-Skill)（光标路径与回弹）和 [Shouzhuo SFX](https://github.com/Shouzhuo03/Shouzhuo-SFX-skill)（动作声设计）。以上三项均为方法参考，相关功能均独立实现。FrameFit 只负责取景与标注，光标与音效在 FrameFlow。
 
 这一版工作流梳理中，特别感谢 [lishanglong90/koubou-video-edit](https://github.com/lishanglong90/koubou-video-edit) 在剪口、变速与时间换算上带来的参考，也感谢 [oil-oil/oil-media-skills](https://github.com/oil-oil/oil-media-skills) 及其关联项目在口语、选帧与复核思路上的启发。这些项目是整条工作流的方法参考，并非本项目的软件依赖。其他参考项目另有完整表格供查阅。
 

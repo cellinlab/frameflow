@@ -5,6 +5,12 @@
 
 Cut one talking-head recording and compare six full-length exports on one timeline. Inspect a bilingual line, a portrait crop and the corresponding landscape shot at the same moment. Keep posters and copy separate until review.
 
+## v0.3.0
+
+FrameFlow v0.3.0 adds single-video, standalone audio, and six-screen review with manual JSON export and import. `studio.py bench` matches FrameFit `framefit-notes.json` to the source video, compares source and edit timelines, protects clips and pacing, and creates rollback versions. `studio.py compose` inserts screen recordings and images by sentence, source position, or time with cursor, zoom, optional action SFX, and person PiP, supporting test segments, landscape or vertical framing, editable excerpts, offline preview, or Jianying drafts needing client checks. Screenshots and compositing require Pillow.
+
+[Workbench CLI](docs/workbench.md) · [Checks](specs/v0.3.md)
+
 ## v0.2.0
 
 FrameFit focuses on framing before you shoot, while FrameFlow handles post-production, and v0.2.0 lets you use FrameFit's exported framing JSON via `init --fit`. For talking-head post-production, you can mark protected word segments for segmented speed adjustments, audition two versions by original word position, jump to cuts for re-listening, and review in a six-screen view, alongside range-based cover candidates, companion audio tracks and chapters, per-platform file checks, and optional Jianying drafts. To try the offline demo first, download `frameflow-demo.zip`, unzip it, and open `demo/index.html`, which contains only test images and test audio with no human voice.
@@ -49,11 +55,12 @@ X exports use the poster for frame one and return to the original timeline on fr
 
 [角色参考模板](context/identity.example.md) · [我用 17 张生活照，做了一套可复用的真人 IP 母版](https://zaowujuzhen.com/articles/wo-yong-17-zhang-sheng-huo-zhao-zuo-le-yi-tao-ke-fu-yong-de-zhen-ren-ip) · [从真人母版到内容封面](https://zaowujuzhen.com/articles/cong-zhen-ren-mu-ban-dao-nei-rong-feng-mian-rang-biao-qing-dong-zuo-he)
 
-[Download the offline demo](https://github.com/cellinlab/frameflow/releases/download/v0.2.0/frameflow-demo.zip) · 下载后解压，打开 demo/index.html，无需安装即可审片。
+[Download the offline demo](https://github.com/cellinlab/frameflow/releases/download/v0.3.0/frameflow-demo.zip) · 下载后解压，打开 demo/index.html，无需安装即可审片。
 
 ## Checks
 
 ```sh
+python3 -m pip install "Pillow>=10"
 python3 -m unittest discover -s tests
 python3 scripts/check_template.py --project
 ```
@@ -61,6 +68,8 @@ python3 scripts/check_template.py --project
 Local CLI · [BIP template](https://github.com/cellinlab/vibecoding-bip-template) · [Design and limits](specs/VISION.md)
 
 ## Acknowledgments
+
+For the shared workflow across FrameFit and FrameFlow, special thanks to Paidax01 for [FrameGo](https://github.com/Paidax01/framego-skill) on annotation and revision ideas, and to Shouzhuo03 (守拙) for [Shouzhuo Cursor](https://github.com/Shouzhuo03/Shouzhuo-Cursor-Skill) on cursor paths and rebound and [Shouzhuo SFX](https://github.com/Shouzhuo03/Shouzhuo-SFX-skill) on action sound design. All three are method references with independent implementations. FrameFit handles framing and annotation only, while cursor and sound effects live in FrameFlow.
 
 Special thanks to [lishanglong90/koubou-video-edit](https://github.com/lishanglong90/koubou-video-edit) for method references on cuts, speed changes, and time conversion, and to [oil-oil/oil-media-skills](https://github.com/oil-oil/oil-media-skills) along with its related projects for ideas on spoken-language handling, frame selection, and review. These projects served as workflow method references for FrameFlow and are not software dependencies. Other referenced projects are listed separately in a full table.
 

@@ -1,9 +1,11 @@
 ---
 name: produce-video
-description: 用 FrameFlow 从一条口播制作六平台成片、独立封面、配文和同步审片页。
+description: 用 FrameFlow 制作多平台视频，或为单条视频、录屏、独立音频建立本机批注工作台。
 ---
 
 # produce-video
+
+[本机审片与试片](../../../docs/workbench.md)　单片审阅直接用 bench。需要复剪时先和当前版对齐。只做审片不要求填六路文案或生成多路成片。制作新的六屏口播按下方步骤开展。
 
 在仓库根目录工作。读 [操作手册](../../../docs/workflow.md) 和存在的 private/creator.md。确认当期源文件、受众、语言和授权，不需要个人材料也可以先跑 demo。保护原片与上一版输出。只有用户指明外部服务和范围时才传出素材。
 
