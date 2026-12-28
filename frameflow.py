@@ -1,6 +1,7 @@
 """FrameFlow: a local, explicit edit plan. Python 3.10+."""
 
 import argparse
+from fractions import Fraction
 import hashlib
 import json
 import os
@@ -71,6 +72,18 @@ def probe(src):
     return float(data["format"]["duration"])
 
 
+def check_streams(path, duration):
+    streams = json.loads(run("ffprobe", "-v", "error", "-show_streams",
+                            "-of", "json", str(path)))["streams"]
+    av = {s["codec_type"]: s for s in streams}
+    video, audio = av["video"], av["audio"]
+    fps = Fraction(video["avg_frame_rate"])
+    if (fps <= 0 or abs(float(video["duration"]) - duration) > .51 / fps + .002
+            or abs(float(audio["duration"]) - duration) > .025
+            or any(abs(float(s.get("start_time", 0))) > .025 for s in (audio, video))):
+        raise ValueError("Audio or video stream differs from edit clock")
+
+
 def words(raw):
     # Normalized seconds, Whisper JSON seconds, or Doubao utterances in ms.
     if isinstance(raw, list):
@@ -107,14 +120,44 @@ def validate_words(ws, duration):
         last = end
 
 
-def init(src, raw, path):
+def fit_anchor(data, aspect):
+    if (data.get("version") != 1 or type(data.get("anchor")) not in (int, float)
+            or not 0 <= data["anchor"] <= 1
+            or type(data.get("aspect")) not in (int, float)
+            or not 1 <= data["aspect"] <= 10 or abs(aspect - data["aspect"]) > 0.005):
+        raise ValueError("Check FrameFit version, anchor and landscape aspect")
+    return data["anchor"]
+
+
+def join_shared(rows):
+    result = []
+    for text, start, end in rows:
+        if not isinstance(text, str) or not text.strip() or type(start) not in (int, float) or type(end) not in (int, float):
+            raise ValueError("Invalid token")
+        if result and result[-1][1:] == [start, end]:
+            result[-1][0] += text
+        else:
+            result.append([text, start, end])
+    return result
+
+
+def init(src, raw, path, fit=None, join=False):
+    anchor = 0.5
+    if fit:
+        info = json.loads(run("ffprobe", "-v", "error", "-select_streams", "V:0",
+                              "-show_streams", "-of", "json", str(src)))["streams"][0]
+        if any(x.get("rotation") for x in info.get("side_data_list", [])) or info.get("sample_aspect_ratio") not in (None, "1:1"):
+            raise ValueError("Normalize rotation and pixel aspect before using FrameFit")
+        anchor = fit_anchor(read(fit), info["width"] / info["height"])
     ws = words(read(raw))
+    if join:
+        ws = join_shared(ws)
     validate_words(ws, probe(src))
     write(
         path,
         dict(
             source_sha256=digest(src),
-            anchor=0.5,
+            anchor=anchor,
             words=ws,
             keep=[[0, len(ws) - 1]],
             captions=[],
@@ -144,15 +187,24 @@ def compile_plan(plan, duration, platforms):
     times = {}
     previous = -1
     cursor = 0
-    for a, b in plan["keep"]:
+    rates = plan.get("rates", [1] * len(plan["keep"]))
+    if not isinstance(rates, list) or len(rates) != len(plan["keep"]) or any(
+        type(x) not in (int, float) or not 1 <= x <= 2 for x in rates
+    ):
+        raise ValueError("Expected one rate between 1 and 2 per keep range")
+    for (a, b), rate in zip(plan["keep"], rates):
         if type(a) != int or type(b) != int or not previous < a <= b < len(ws):
             raise ValueError("Keep ranges must increase without overlap")
         start, end = ws[a][1], ws[b][2]
         spans.append([start, end, cursor])
         for i in range(a, b + 1):
-            times[i] = (cursor + ws[i][1] - start, cursor + ws[i][2] - start)
+            times[i] = (cursor + (ws[i][1] - start) / rate, cursor + (ws[i][2] - start) / rate)
         previous = b
-        cursor += end - start
+        cursor += (end - start) / rate
+    for a, b, why in plan.get("protect", []):
+        if (type(a) != int or type(b) != int or not isinstance(why, str) or not why.strip()
+                or not any(first <= a <= b <= last for first, last in plan["keep"])):
+            raise ValueError("Protected thought must stay intact in one keep range")
     captions = []
     covered = []
     for a, b, zh, en in plan["captions"]:
@@ -180,19 +232,43 @@ def compile_plan(plan, duration, platforms):
     return spans, captions, cursor
 
 
-def cut(src, spans):
+def timeline(plan, spans, captions, total):
+    rates = plan.get("rates", [1] * len(spans))
+    clock = []
+    for (a, b), (start, _, at), rate in zip(plan["keep"], spans, rates):
+        clock.extend([i, round(at + (plan["words"][i][1] - start) / rate, 6)] for i in range(a, b + 1))
+    return dict(source=plan["source_sha256"], duration=total, clock=clock, rates=rates,
+                words_sha256=hashlib.sha256(json.dumps(plan["words"]).encode()).hexdigest(),
+                spans=spans, captions=captions, ids=[c[:2] for c in plan["captions"]])
+
+
+def cut(src, spans, rates=None):
+    info = run("ffprobe", "-v", "error", "-select_streams", "V:0",
+               "-show_entries", "stream=r_frame_rate", "-of", "csv=p=0", src)
+    ratio = info.split(",")[0].strip()
+    fps = Fraction(ratio) if ratio and ratio != "0/0" else Fraction(30)
+    if not 1 <= fps <= 120:
+        fps = Fraction(30)
     filters = []
-    for i, (a, b, _) in enumerate(spans):
-        filters.extend(
-            [
-                f"[0:v:0]trim=start={a}:end={b},setpts=PTS-STARTPTS[v{i}]",
-                f"[0:a:0]atrim=start={a}:end={b},asetpts=PTS-STARTPTS[a{i}]",
-            ]
-        )
-    filters.append(
-        "".join(f"[v{i}][a{i}]" for i in range(len(spans)))
-        + f"concat=n={len(spans)}:v=1:a=1[v][a]"
-    )
+    for i, (a, b, at) in enumerate(spans):
+        rate = rates[i] if rates else 1
+        until = at + (b - a) / rate
+        # Quantize cumulative boundaries once. Rounding each duration drifts on long edits.
+        count = round(until * fps) - round(at * fps)
+        samples = round(until * 48000) - round(at * 48000)
+        if count < 1:
+            raise ValueError(f"Keep range {i} shorter than one output frame")
+        speed = f",atempo={rate}" if rate != 1 else ""
+        filters.extend([
+            f"[0:v:0]trim=start={a}:end={b},settb=AVTB,setpts=(PTS-STARTPTS)/{rate},"
+            f"fps={fps}:eof_action=pass,tpad=stop_mode=clone:stop={count},trim=end_frame={count}[v{i}]",
+            f"[0:a:0]atrim=start={a}:end={b},asetpts=PTS-STARTPTS,aresample=48000{speed},"
+            f"apad,atrim=end_sample={samples}[a{i}]"
+        ])
+    for stream in ("v", "a"):
+        filters.append("".join(f"[{stream}{i}]" for i in range(len(spans)))
+                       + f"concat=n={len(spans)}:v={int(stream == 'v')}:a={int(stream == 'a')}"
+                       + (f",setpts=N/(({fps})*TB)[v]" if stream == "v" else ",asetpts=N/SR/TB[a]"))
     ff(
         "-i",
         src,
@@ -202,6 +278,7 @@ def cut(src, spans):
         "[v]",
         "-map",
         "[a]",
+        "-r", str(fps),
         "-map_metadata",
         "-1",
         "-c:v",
@@ -271,8 +348,10 @@ def render(src, plan, out, platforms, short, x_cover=None):
     with tempfile.TemporaryDirectory() as tmp:
         try:
             os.chdir(tmp)
-            cut(src, spans)
-            write(out / "timeline.json", dict(spans=spans, captions=captions))
+            cut(src, spans, plan.get("rates"))
+            check_streams("master.mp4", total)
+            report = timeline(plan, spans, captions, total)
+            write(out / "timeline.json", report)
             items = []
             for k, (name, layout, lang) in platforms.items():
                 title, copy = plan["posts"][k]
@@ -353,7 +432,7 @@ def render(src, plan, out, platforms, short, x_cover=None):
             write(out / "posts.json", items)
             html = (ROOT / "review.html").read_text(encoding="utf-8")
             (out / "index.html").write_text(
-                html.replace("/*ITEMS*/", json.dumps(items).replace("<", r"\u003c")),
+                html.replace("/*CUTS*/", json.dumps([s[2] for s in spans])).replace("/*ITEMS*/", json.dumps(items).replace("<", r"\u003c")),
                 encoding="utf-8",
             )
         finally:
@@ -366,6 +445,8 @@ def main():
     sub = p.add_subparsers(dest="action", required=True)
     sub.add_parser("doctor")
     i = sub.add_parser("init")
+    i.add_argument("--fit", type=Path)
+    i.add_argument("--join-shared", action="store_true", help="Join adjacent tokens with identical start AND end only")
     for key in ["source", "words", "plan"]:
         i.add_argument(key, type=Path)
     for action in ["demo", "render", "check"]:
@@ -388,7 +469,7 @@ def main():
     if a.action == "doctor":
         return
     if a.action == "init":
-        return init(a.source, a.words, a.plan)
+        return init(a.source, a.words, a.plan, a.fit, a.join_shared)
     platforms = read(a.platforms)
     if a.action == "demo":
         with tempfile.TemporaryDirectory() as t:

@@ -5,6 +5,12 @@
 
 Cut one talking-head recording and compare six full-length exports on one timeline. Inspect a bilingual line, a portrait crop and the corresponding landscape shot at the same moment. Keep posters and copy separate until review.
 
+## v0.2.0
+
+FrameFit focuses on framing before you shoot, while FrameFlow handles post-production, and v0.2.0 lets you use FrameFit's exported framing JSON via `init --fit`. For talking-head post-production, you can mark protected word segments for segmented speed adjustments, audition two versions by original word position, jump to cuts for re-listening, and review in a six-screen view, alongside range-based cover candidates, companion audio tracks and chapters, per-platform file checks, and optional Jianying drafts. To try the offline demo first, download `frameflow-demo.zip`, unzip it, and open `demo/index.html`, which contains only test images and test audio with no human voice.
+
+[CLI reference](docs/studio.md) · `python3 studio.py demo out`
+
 ## Try it offline
 
 Use Python 3.10+, FFmpeg with libass and libx264, FFprobe and a CJK font. On macOS try `brew install ffmpeg-full`. Run from the repository root.
@@ -43,7 +49,7 @@ X exports use the poster for frame one and return to the original timeline on fr
 
 [角色参考模板](context/identity.example.md) · [我用 17 张生活照，做了一套可复用的真人 IP 母版](https://zaowujuzhen.com/articles/wo-yong-17-zhang-sheng-huo-zhao-zuo-le-yi-tao-ke-fu-yong-de-zhen-ren-ip) · [从真人母版到内容封面](https://zaowujuzhen.com/articles/cong-zhen-ren-mu-ban-dao-nei-rong-feng-mian-rang-biao-qing-dong-zuo-he)
 
-[Download the offline demo](https://github.com/cellinlab/frameflow/releases/download/v0.1.0/frameflow-demo.zip) · 下载后解压，打开 demo/index.html，无需安装即可审片。
+[Download the offline demo](https://github.com/cellinlab/frameflow/releases/download/v0.2.0/frameflow-demo.zip) · 下载后解压，打开 demo/index.html，无需安装即可审片。
 
 ## Checks
 
@@ -55,6 +61,24 @@ python3 scripts/check_template.py --project
 Local CLI · [BIP template](https://github.com/cellinlab/vibecoding-bip-template) · [Design and limits](specs/VISION.md)
 
 ## Acknowledgments
+
+Special thanks to [lishanglong90/koubou-video-edit](https://github.com/lishanglong90/koubou-video-edit) for method references on cuts, speed changes, and time conversion, and to [oil-oil/oil-media-skills](https://github.com/oil-oil/oil-media-skills) along with its related projects for ideas on spoken-language handling, frame selection, and review. These projects served as workflow method references for FrameFlow and are not software dependencies. Other referenced projects are listed separately in a full table.
+
+| [Sources and revisions](specs/v0.2.md) | Method reviewed |
+| --- | --- |
+| [lishanglong90/koubou-video-edit](https://github.com/lishanglong90/koubou-video-edit/tree/b62cc1a6594522e7d8ec23d82d0753d6178ed836) | Pause review and retimed cuts |
+| [oil-oil/oil-media-skills](https://github.com/oil-oil/oil-media-skills/tree/c7d154a8cd96dbceab933ace010f7690160c472d) | Same-window topic comparisons and spoken phrasing |
+| [oil-oil/video-editor](https://github.com/oil-oil/video-editor/tree/c3176ce97c9ab2f356bc51a88194630808d89ad7) | Protect the usable retake |
+| [oil-oil/oil-studio-skill](https://github.com/oil-oil/oil-studio-skill/tree/2fa3023be2616a0417113a2c1f92421e1a48a019) | Check for one-off screen actions |
+| [oil-oil/oil-cover](https://github.com/oil-oil/oil-cover/tree/8fdff94fba434d114502c4ee9fd02c5c07f279ab) | Sample by interval and inspect both crops |
+| [oil-oil/oil-subtitle](https://github.com/oil-oil/oil-subtitle/tree/1186fa618bbaf5fcf5898fee5cd6dfe79240403d) | Propose glossary entries from corrections |
+| [oil-oil/oil-slide](https://github.com/oil-oil/oil-slide/tree/1485b3a35adc04247ac9552d37e85e53cec6df70) | Inspect adjacent frames in sequence |
+| [oil-oil/oil-video](https://github.com/oil-oil/oil-video/tree/7b18f479b2c28b884164eed27eb1979488b21f2a) | Review pacing with sound |
+| [oil-oil/xhs-check](https://github.com/oil-oil/xhs-check/tree/c3a781dbfe632dbd0d80e6f0ec6138211bc659b3) | Spot-check frames for private details |
+| [oil-oil/video-publisher-skill](https://github.com/oil-oil/video-publisher-skill/tree/b615eacfbd41dde0e268e7e2a52fe6bd69011409) | Check delivery fingerprints by platform |
+
+[pyJianYingDraft](https://github.com/GuanYixuan/pyJianYingDraft) · Optional Jianying draft export.
+
 
 Thanks to JinchenMa and Defou for sharing the projects that informed our multiplatform talking-head video workflow.
 

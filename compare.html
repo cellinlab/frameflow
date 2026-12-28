@@ -1,0 +1,63 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>FrameFlow · 两版对听</title>
+<style>
+*{box-sizing:border-box}body{font:16px system-ui;background:#101515;color:#eef2e9;margin:auto;padding:3%;max-width:1260px}
+h1{font-size:clamp(22px,3.2vw,40px);letter-spacing:-1px;margin:0 0 1.2rem}h1 span{color:#d7fb74}
+header,summary,section,nav,div{display:flex;gap:1rem;align-items:center;justify-content:space-between}section{align-items:start}
+article{width:49%;min-width:0}video{width:100%;display:block;background:#222;border-radius:12px}
+header{margin:.8rem 0}output,small{font:15px ui-monospace,monospace;color:#d7fb74}
+button{border:1px solid #43514e;border-radius:9px;background:#1a2422;color:inherit;padding:.6rem .85rem;font:inherit;cursor:pointer}
+button:hover,button.active{background:#d7fb74;color:#13221b}button:disabled{opacity:.4;pointer-events:none}
+main{border-top:1px solid #364440;margin-top:1rem;padding:1rem 0}main button{display:flex;gap:1rem;align-items:center;text-align:left;width:100%;margin-bottom:.4rem}
+main span{flex:1;overflow-wrap:anywhere}button.active small,button:hover small{color:inherit}nav{justify-content:start;flex-wrap:wrap}
+p{color:#b7c5c0}strong{color:#f2ad75}article button{font-size:14px}video.absent{opacity:.3}
+@media(max-width:670px){section{gap:8px}header{align-items:start;flex-direction:column;gap:.2rem}header button{padding:.3rem}main button{font-size:13px;gap:.3rem}small{font-size:12px}}
+</style>
+<h1><span>FrameFlow</span>　两版对听</h1>
+<section>
+<article><video playsinline preload="auto" controls src="a.mp4"></video><header>原版 <output></output><button>听原版</button></header></article>
+<article><video playsinline preload="auto" controls src="b.mp4"></video><header>复剪 <output></output><button>听复剪</button></header></article>
+</section>
+<nav></nav>
+<p>按原词定位，点任一行对照两版。缺失的词只在保留它的版本里播放。橙色标记提醒复查英文读速。</p>
+<main></main>
+<script>
+const data=/*DATA*/, all=s=>[...document.querySelectorAll(s)]
+const videos=all('video'), buttons=all('header button'), outputs=all('output')
+function focusRow(times,node) {
+  all('.active').forEach(b=>b.classList.remove('active'))
+  node.classList.add('active')
+  videos.forEach((v,i)=>{
+    v.pause()
+    const t=times[i]
+    v.classList.toggle('absent',t===null)
+    v.controls=t!==null
+    buttons[i].disabled=t===null
+    outputs[i].textContent=t===null?'未保留':t.toFixed(2)+' s'
+    if(t!==null) v.currentTime=t
+    buttons[i].onclick=()=>{v.currentTime=t;v.play().catch(()=>outputs[i].textContent='请用播放器重试')}
+  })
+}
+videos.forEach((v,i)=>v.onplay=()=>videos[1-i].pause())
+data.cuts.forEach((cuts,i)=>cuts.forEach(t=>{
+ const b=document.createElement('button')
+ b.textContent=['原版','复剪'][i]+' · 剪口 '+t.toFixed(2)+' s'
+ b.onclick=()=>{const at=[null,null];at[i]=Math.max(0,t-.6);focusRow(at,b);buttons[i].click()}
+ document.querySelector('nav').append(b)
+}))
+for (const row of data.rows) {
+ const b=document.createElement('button'), id=document.createElement('small')
+ id.textContent='#'+row.first+'–'+row.last
+ b.append(id)
+ row.lines.forEach(([text,rate],i)=>{
+   const label=document.createElement('span')
+   label.textContent=text?row.times[i].toFixed(2)+' s　'+text:'—'
+   label.title=rate+' EN chars/s'
+   b.append(label)
+ })
+ if(row.pressure){const mark=document.createElement('strong');mark.textContent='EN ↑';b.append(mark)}
+ b.onclick=()=>focusRow(row.times,b)
+ document.querySelector('main').append(b)
+}
+all('main button')[0].click()
+</script></html>

@@ -5,7 +5,13 @@
 
 一条口播只剪一次。先在同一根进度条看三竖三横，再决定改哪一处字幕、哪一张封面。所有导出都在本地。
 
-[下载六屏审片示例](https://github.com/cellinlab/frameflow/releases/download/v0.1.0/frameflow-demo.zip) · 下载后解压，打开 demo/index.html，无需安装即可审片。
+[下载六屏审片示例](https://github.com/cellinlab/frameflow/releases/download/v0.2.0/frameflow-demo.zip) · 下载后解压，打开 demo/index.html，无需安装即可审片。
+
+## v0.2.0
+
+FrameFit 专注开拍前的取景，FrameFlow 负责后续的后期处理，v0.2.0 支持通过 `init --fit` 使用 FrameFit 导出的构图 JSON。你可以给口播标记保护词段并分段变速，按原词定位试听两个版本、跳到剪口复听和六屏审片，也能按区间选封面候选、整理随片音轨和章节、做分平台文件校验以及选用剪映草稿。想先离线看看效果，可以下载 `frameflow-demo.zip`，解压后打开 `demo/index.html`，里面只包含测试图和测试音，没有人声。
+
+[操作与参数](docs/studio.md) · `python3 studio.py demo out`
 
 ## 在电脑上试一次
 
@@ -48,7 +54,25 @@ python3 scripts/check_template.py --project
 
 本地命令行工具 · [BIP 模板](https://github.com/cellinlab/vibecoding-bip-template) · [设计与限制](specs/VISION.md)
 
-## 致谢
+## 鸣谢
+
+这一版工作流梳理中，特别感谢 [lishanglong90/koubou-video-edit](https://github.com/lishanglong90/koubou-video-edit) 在剪口、变速与时间换算上带来的参考，也感谢 [oil-oil/oil-media-skills](https://github.com/oil-oil/oil-media-skills) 及其关联项目在口语、选帧与复核思路上的启发。这些项目是整条工作流的方法参考，并非本项目的软件依赖。其他参考项目另有完整表格供查阅。
+
+| [学习来源与版本](specs/v0.2.md) | 借鉴的方法 |
+| --- | --- |
+| [lishanglong90/koubou-video-edit](https://github.com/lishanglong90/koubou-video-edit/tree/b62cc1a6594522e7d8ec23d82d0753d6178ed836) | 剪口与停顿、变速后的时间换算 |
+| [oil-oil/oil-media-skills](https://github.com/oil-oil/oil-media-skills/tree/c7d154a8cd96dbceab933ace010f7690160c472d) | oil-content-plan 同周期选题对照、oil-video-script 口语样本 |
+| [oil-oil/video-editor](https://github.com/oil-oil/video-editor/tree/c3176ce97c9ab2f356bc51a88194630808d89ad7) | 重说时保留后一次有效表达 |
+| [oil-oil/oil-studio-skill](https://github.com/oil-oil/oil-studio-skill/tree/2fa3023be2616a0417113a2c1f92421e1a48a019) | 保护录屏里唯一一次操作 |
+| [oil-oil/oil-cover](https://github.com/oil-oil/oil-cover/tree/8fdff94fba434d114502c4ee9fd02c5c07f279ab) | 按区间选帧，分别检查横竖构图 |
+| [oil-oil/oil-subtitle](https://github.com/oil-oil/oil-subtitle/tree/1186fa618bbaf5fcf5898fee5cd6dfe79240403d) | 从字幕修订提出词表候选 |
+| [oil-oil/oil-slide](https://github.com/oil-oil/oil-slide/tree/1485b3a35adc04247ac9552d37e85e53cec6df70) | 连看相邻画面 |
+| [oil-oil/oil-video](https://github.com/oil-oil/oil-video/tree/7b18f479b2c28b884164eed27eb1979488b21f2a) | 带声预览，复核节奏 |
+| [oil-oil/xhs-check](https://github.com/oil-oil/xhs-check/tree/c3a781dbfe632dbd0d80e6f0ec6138211bc659b3) | 抽样复核画面隐私 |
+| [oil-oil/video-publisher-skill](https://github.com/oil-oil/video-publisher-skill/tree/b615eacfbd41dde0e268e7e2a52fe6bd69011409) | 逐平台核对交付版本 |
+
+[pyJianYingDraft](https://github.com/GuanYixuan/pyJianYingDraft) · 仅导出剪映草稿时需要。
+
 
 感谢金尘马和得否开源这些项目，给我们的多平台口播工作流提供了参考。
 
